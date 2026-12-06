@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notas fiscais pendentes</title>
+<style>
+:root{--bg:#fafaf8;--card:#fff;--ink:#1c1c1a;--mut:#74746e;--line:#e8e8e3;--acc:#2f7d4f;--accbg:#e7f3ec;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--card:#1d1d1b;--ink:#ecece8;--mut:#9a9a93;--line:#2b2b28;--acc:#5fbf86;--accbg:#1c2e24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141413;--card:#1d1d1b;--ink:#ecece8;--mut:#9a9a93;--line:#2b2b28;--acc:#5fbf86;--accbg:#1c2e24;color-scheme:dark}
+html,body{height:auto;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:32px 16px 48px}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 24px}
+.sum{display:flex;gap:12px;margin-bottom:20px}
+.sum div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.sum small{display:block;color:var(--mut);font-size:12px;margin-bottom:2px}
+.sum b{font-size:20px;font-weight:600}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:420px}
+th{text-align:left;font-size:12px;font-weight:500;color:var(--mut);padding:12px 16px;border-bottom:1px solid var(--line)}
+td{padding:14px 16px;border-bottom:1px solid var(--line);font-size:15px}
+tr:last-child td{border-bottom:0}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.c{width:56px;text-align:center}
+.nf{display:block;color:var(--mut);font-size:12px}
+tr.ok td{color:var(--mut)}
+tr.ok .v{text-decoration:line-through}
+tr.ok{background:var(--accbg)}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:24px;height:24px;border:1.5px solid var(--mut);border-radius:7px;margin:0;cursor:pointer;display:inline-grid;place-content:center;background:transparent}
+input[type=checkbox]:checked{background:var(--acc);border-color:var(--acc)}
+input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+input[type=checkbox]:disabled{cursor:not-allowed;opacity:.45}
+#msg{color:var(--mut);font-size:13px;margin-top:14px;min-height:18px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Notas fiscais pendentes</h1>
+  <p class="sub">Fruto Bom Hortifrutigranjeiros Ltda</p>
+  <div class="sum">
+    <div><small>Pendente</small><b id="sp">–</b></div>
+    <div><small>Pago</small><b id="sd">–</b></div>
+  </div>
+  <div class="box">
+    <table>
+      <thead><tr><th>Data</th><th>Cliente</th><th class="r">Valor</th><th class="c"></th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+  <div id="msg"></div>
+</main>
+<script>
+const CLIENTE="Fruto Bom";
+const NFS=[[861,"16/11",9500],[862,"18/11",12305],[863,"20/11",13480],[883,"23/11",10680],[884,"25/11",7200],[886,"27/11",15510],[901,"30/11",7973],[902,"02/12",1790],[903,"04/12",10050]];
+const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const $=id=>document.getElementById(id);
+const rows={};const KEY="notas-fruto-bom-checks";let done={};
+try{done=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){done={}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){$("msg").textContent="Não foi possível salvar as marcações neste navegador."}}
+
+for(const [n,d,v] of NFS){
+  const tr=document.createElement("tr");
+  const a=document.createElement("td");a.textContent=d+"/2026";
+  const b=document.createElement("td");b.textContent=CLIENTE;
+  const nf=document.createElement("span");nf.className="nf";nf.textContent="NF "+n;b.appendChild(nf);
+  const c=document.createElement("td");c.className="r v";c.textContent=brl(v);
+  const e=document.createElement("td");e.className="c";
+  const cb=document.createElement("input");cb.type="checkbox";cb.setAttribute("aria-label","Marcar NF "+n);
+  cb.addEventListener("change",()=>{if(cb.checked)done[n]=true;else delete done[n];save();paint()});
+  e.appendChild(cb);tr.append(a,b,c,e);$("tb").appendChild(tr);
+  rows[n]={tr,cb,v};
+}
+
+function paint(){
+  let p=0,d=0;
+  for(const [n,v] of NFS.map(x=>[x[0],x[2]])){
+    const r=rows[n],ok=!!done[n];
+    r.cb.checked=ok;r.tr.classList.toggle("ok",ok);
+    if(ok)d+=v;else p+=v;
+  }
+  $("sp").textContent=brl(p);$("sd").textContent=brl(d);
+}
+paint();
+
+$("msg").textContent="As marcações ficam salvas neste aparelho e não aparecem para outras pessoas.";
+</script>
+</body>
+</html>
